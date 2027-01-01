@@ -382,7 +382,8 @@ no new tables, no schema fork.
 
 First adapter: `spotify` (`api/src/ingest/adapters/spotify.ts`), seeded from
 new-release albums — each album becomes a `title`, each credited artist an
-`artist`, linked by a `primary_artist` credit. Future adapters (Songkick/
+`artist`, linked by a `primary_artist` credit, and its label (when Spotify
+returns one) a `company` linked in `title_companies`. Future adapters (Songkick/
 Bandsintown for tour dates, Pollstar, music trade RSS) follow the same
 adapter interface and write into the same `entities`/`credits`/
 `title_companies` tables.

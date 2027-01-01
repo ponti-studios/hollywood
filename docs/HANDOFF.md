@@ -293,11 +293,5 @@ asking; there's no evidence it's wanted yet.
   tool-calling reliability — two manual runs only, noted as unproven in
   `docs/assistant.md`'s "Known gaps" section, worth re-testing if
   reliability regresses.
-- The Director agent itself still has no `search_entity_graph` tool (only
-  the 4 sub-agents do) — never actually fixed, only incidentally masked by
-  the model switch. Flagged, not resolved.
-- `title_companies` is now wired up but only `tmdb.ts` writes to it
-  (`relationship = 'production'`). `spotify.ts` still doesn't, despite
-  `docs/unified-schema.md`'s music convention already describing a
-  `relationship = 'label'` row as the intended shape — not started,
-  no evidence the user wants it yet.
+- The Director now has `search_entity_graph` too, and `spotify.ts` writes
+  labels to `title_companies` (`relationship = 'label'`).
