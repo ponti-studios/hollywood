@@ -51,6 +51,33 @@ describe("SpotifyAdapter", () => {
     }
   });
 
+  it("links albums to one shared label company", async () => {
+    const records = ["album1", "album2"].map((id) =>
+      writeAlbumRecord({ id, name: id, label: " Night Owl Records ", artists: [] }),
+    );
+
+    const bundle = await adapter.normalizeRawRecords("run1", records);
+
+    const labels = bundle.entities.filter((e) => e.entityType === "company");
+    expect(labels).toHaveLength(1);
+    expect(labels[0]?.name).toBe("Night Owl Records");
+    expect(JSON.parse(labels[0]!.metadataJson).company_type).toBe("label");
+    expect(bundle.titleCompanies).toHaveLength(2);
+    for (const row of bundle.titleCompanies) {
+      expect(row.relationship).toBe("label");
+      expect(row.companyEntityId).toBe(labels[0]!.entityId);
+    }
+  });
+
+  it("adds no label when the album has none", async () => {
+    const record = writeAlbumRecord({ id: "album3", name: "Unsigned", label: "  ", artists: [] });
+
+    const bundle = await adapter.normalizeRawRecords("run1", [record]);
+
+    expect(bundle.entities).toHaveLength(1);
+    expect(bundle.titleCompanies).toHaveLength(0);
+  });
+
   it("skips raw records that are not album payloads", async () => {
     const record = {
       payload_type: "api_json",

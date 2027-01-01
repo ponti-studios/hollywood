@@ -79,7 +79,9 @@ export function buildDirectorAgent(entityRepo: EntityRepository = new EntityRepo
     instructions:
       "You are the Director of an entertainment-industry assistant. Decide whether the user's query " +
       "belongs to one of your sub-agents — Touring, Financial, Marketing, or Calendar — and hand off to " +
-      "it. If none of them fit, answer the query directly and concisely yourself.",
+      "it. If none of them fit, answer the query directly and concisely yourself; when you do, and the query " +
+      "names a specific person, artist, company, or project, look it up with search_entity_graph first.",
+    tools: [searchEntityGraphTool],
     handoffs: subAgents,
   });
 }

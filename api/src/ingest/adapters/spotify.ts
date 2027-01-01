@@ -8,6 +8,7 @@ import type {
   NormalizedBundle,
   RawPayload,
   SourceDefinition,
+  TitleCompanyRow,
 } from "../models.js";
 import type { Adapter } from "./base.js";
 import type { DbRow } from "../../db/index.js";
@@ -15,7 +16,9 @@ import type { DbRow } from "../../db/index.js";
 /**
  * Ingests Spotify's new-release albums as the seed for the music side of the
  * entity graph: each album becomes a `title` (titleType "album"), each credited
- * artist becomes an `artist` entity, linked via a `primary_artist` credit.
+ * artist becomes an `artist` entity, linked via a `primary_artist` credit. The
+ * album's label, when Spotify returns one, becomes a `company` entity linked
+ * through `title_companies` with relationship `label`.
  */
 export class SpotifyAdapter implements Adapter {
   constructor(public source: SourceDefinition) {}
@@ -143,6 +146,35 @@ export class SpotifyAdapter implements Adapter {
         }),
       };
       bundle.entities.push(row);
+    }
+
+    // Spotify gives a label name only, no ID, so the name is the identity. The
+    // field is absent from some responses; those albums simply get no label.
+    const labelName = typeof document["label"] === "string" ? document["label"].trim() : "";
+    if (labelName) {
+      const labelKey = labelName.toLowerCase();
+      const labelEntityId = makeStableId("spotify", "label", labelKey);
+      if (!seenEntities.has(labelEntityId)) {
+        seenEntities.add(labelEntityId);
+        bundle.entities.push({
+          entityId: labelEntityId,
+          sourceId: this.source.sourceId,
+          externalId: labelKey,
+          entityType: "company",
+          name: labelName,
+          canonicalName: labelKey,
+          licenseClass: this.source.licenseClass,
+          metadataJson: JSON.stringify({ company_type: "label" }),
+        });
+      }
+      const titleCompany: TitleCompanyRow = {
+        titleCompanyId: makeStableId("spotify", albumEntityId, labelEntityId, "label"),
+        sourceId: this.source.sourceId,
+        titleEntityId: albumEntityId,
+        companyEntityId: labelEntityId,
+        relationship: "label",
+      };
+      bundle.titleCompanies.push(titleCompany);
     }
 
     const artists = (document["artists"] as Record<string, unknown>[] | undefined) ?? [];
