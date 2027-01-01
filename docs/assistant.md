@@ -21,7 +21,7 @@ or its in-memory "memory" store.
   all four. The SDK's native handoff mechanism replaces the hand-rolled
   Director routing/parsing this slice originally shipped with.
 - `assistant/tools.ts` — `search_entity_graph`, an SDK `tool()` wrapping
-  `EntityRepository.searchByName`. Every sub-agent gets it, and the model
+  `EntityRepository.searchByName`. The Director and every sub-agent get it, and the model
   decides when to call it, instead of a regex heuristic pre-extracting
   "name-shaped phrases" from the query.
 - `assistant/service.ts` — `AssistantService.chat(query)` calls
