@@ -439,3 +439,16 @@ the (newly built) persistence path any future adapter can reuse.
 2. **Surface:** API-only (FastAPI), not CLI-first. Prefect for async processing
 3. **Migration tool:** Goose (same as warehouse, ai-lab)
 4. **Naming:** `article_content` / `content_kind` replaces `article_bodies` / `body_kind`
+
+## Representation from the WGA directory
+
+A WGA profile's "Representation" block (Agency, Personal Manager, ...) is
+parsed by `api/src/ingest/adapters/wga-representation.ts` into:
+
+| Concept | Modeled as |
+|---|---|
+| Representative | `entities.entity_type = 'person'` with `metadata_json.rep_type` |
+| Agency / management company | `entities.entity_type = 'company'`, `metadata_json.company_type = rep_type`, office `metadata_json.address` |
+| Who represents whom | `representation` row (`client_id`, `rep_id`, `rep_company_id`, `rep_type`, `title`, `phone`) |
+| Office phone | `representation.phone` and an `entity_contacts` row (`contact_type = 'phone'`) on the representative |
+

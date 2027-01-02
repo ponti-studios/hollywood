@@ -371,10 +371,11 @@ export class EntityRepository {
     clientId: string,
     repId: string,
     repType: string,
-    title: string,
-    email: string,
-    phone: string,
+    title: string | null,
+    email: string | null,
+    phone: string | null,
     sourceId: string,
+    repCompanyId: string | null = null,
   ): void {
     const now = new Date().toISOString();
     this.db
@@ -387,6 +388,7 @@ export class EntityRepository {
         title,
         email,
         phone,
+        repCompanyId,
         sourceId,
         trustState: "machine_extracted",
         sourceFactId: null,

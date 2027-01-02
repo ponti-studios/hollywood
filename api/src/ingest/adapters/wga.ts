@@ -14,6 +14,7 @@ import type {
 } from "../models.js";
 import type { Adapter } from "./base.js";
 import { parseWgaProfileCredits } from "./wga-credit-parser.js";
+import { parseWgaRepresentation } from "./wga-representation.js";
 import type { DbRow } from "../../db/index.js";
 
 const SEARCH_INPUT_SELECTORS = [
@@ -133,6 +134,22 @@ function buildWgaCreditRows(text: string, personEntityId: string, writerName: st
   });
 }
 
+/** WGA's representation labels mapped to the graph's rep_type. */
+const WGA_REP_TYPES: Record<string, string> = {
+  agency: "agency",
+  "personal manager": "manager",
+  manager: "manager",
+  attorney: "attorney",
+  lawyer: "attorney",
+  "business manager": "business_manager",
+  publicist: "publicist",
+  "law firm": "attorney",
+};
+
+function personEntityIdFor(name: string): string {
+  return makeStableId("wga", "rep", name);
+}
+
 export class WgaAdapter implements Adapter {
   constructor(public source: SourceDefinition) {}
 
@@ -246,6 +263,47 @@ export class WgaAdapter implements Adapter {
       for (const { credit, title } of buildWgaCreditRows(text, entityId, String(writerName))) {
         bundle.entities.push(title);
         bundle.credits.push(credit);
+      }
+
+      for (const rep of parseWgaRepresentation(text)) {
+        if (!rep.name && !rep.company) continue;
+        const repType = WGA_REP_TYPES[rep.label.toLowerCase()] ?? "rep";
+        const companyId = rep.company ? makeStableId("wga", "rep_company", rep.company) : undefined;
+        if (companyId && !bundle.entities.some((e) => e.entityId === companyId)) {
+          bundle.entities.push({
+            entityId: companyId,
+            sourceId: this.source.sourceId,
+            entityType: "company",
+            name: rep.company!,
+            canonicalName: rep.company!.toLowerCase(),
+            licenseClass: this.source.licenseClass,
+            metadataJson: JSON.stringify({ company_type: repType, address: rep.address }),
+          });
+        }
+        // Some entries name only the company (e.g. an agency with no individual
+        // listed); the company is then its own representative.
+        const repId = rep.name ? personEntityIdFor(rep.name) : companyId!;
+        if (rep.name && !bundle.entities.some((e) => e.entityId === repId)) {
+          bundle.entities.push({
+            entityId: repId,
+            sourceId: this.source.sourceId,
+            entityType: "person",
+            name: rep.name,
+            canonicalName: rep.name.toLowerCase(),
+            licenseClass: this.source.licenseClass,
+            metadataJson: JSON.stringify({ rep_type: repType }),
+          });
+        }
+        bundle.representations.push({
+          representationId: makeStableId("wga", "represents", entityId, repId, repType),
+          sourceId: this.source.sourceId,
+          clientEntityId: entityId,
+          repEntityId: repId,
+          repCompanyEntityId: companyId,
+          repType,
+          title: rep.label,
+          phone: rep.phone ?? undefined,
+        });
       }
     }
     return bundle;

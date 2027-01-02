@@ -20,6 +20,7 @@ import type {
   ArticleEntityRow,
   CreditRow,
   TitleCompanyRow,
+  RepresentationRow,
 } from "../../ingest/models.js";
 import type { DbRow } from "../index.js";
 
@@ -254,6 +255,7 @@ export class IngestService {
     this.upsertArticleEntities(bundle.articleEntities, entityIdMap);
     this.upsertCredits(bundle.credits, entityIdMap);
     this.upsertTitleCompanies(bundle.titleCompanies, entityIdMap);
+    this.upsertRepresentations(bundle.representations, entityIdMap);
   }
 
   private upsertArticles(rows: ArticleRow[]): void {
@@ -345,6 +347,25 @@ export class IngestService {
           billing: r.billing,
         });
       }
+    }
+  }
+
+  private upsertRepresentations(rows: RepresentationRow[], entityIdMap: Map<string, string>): void {
+    const remap = (id: string) => entityIdMap.get(id) ?? id;
+    for (const r of rows) {
+      this.entityRepo.upsertRepresentation(
+        r.representationId,
+        remap(r.clientEntityId),
+        remap(r.repEntityId),
+        r.repType,
+        r.title ?? null,
+        r.email ?? null,
+        r.phone ?? null,
+        r.sourceId,
+        r.repCompanyEntityId ? remap(r.repCompanyEntityId) : null,
+      );
+      // The phone belongs to the representative's office, so it is also kept on the rep.
+      if (r.phone) this.entityRepo.addContact(remap(r.repEntityId), r.sourceId, "phone", r.phone);
     }
   }
 
