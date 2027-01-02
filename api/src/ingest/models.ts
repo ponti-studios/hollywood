@@ -172,6 +172,18 @@ export interface TitleCompanyRow {
   relationship: string;
 }
 
+export interface RepresentationRow {
+  representationId: string;
+  sourceId: string;
+  clientEntityId: string;
+  repEntityId: string;
+  repCompanyEntityId?: string;
+  repType: string;
+  title?: string;
+  phone?: string;
+  email?: string;
+}
+
 export interface NormalizedBundle {
   articles: ArticleRow[];
   articleContent: ArticleContentRow[];
@@ -180,6 +192,7 @@ export interface NormalizedBundle {
   articleEntities: ArticleEntityRow[];
   credits: CreditRow[];
   titleCompanies: TitleCompanyRow[];
+  representations: RepresentationRow[];
 }
 
 export function emptyBundle(): NormalizedBundle {
@@ -191,6 +204,7 @@ export function emptyBundle(): NormalizedBundle {
     articleEntities: [],
     credits: [],
     titleCompanies: [],
+    representations: [],
   };
 }
 
@@ -202,6 +216,7 @@ export function extendBundle(target: NormalizedBundle, other: NormalizedBundle):
   target.articleEntities.push(...other.articleEntities);
   target.credits.push(...other.credits);
   target.titleCompanies.push(...other.titleCompanies);
+  target.representations.push(...other.representations);
 }
 
 export function bundleCounts(bundle: NormalizedBundle): Record<string, number> {
@@ -213,6 +228,7 @@ export function bundleCounts(bundle: NormalizedBundle): Record<string, number> {
     article_entities: bundle.articleEntities.length,
     credits: bundle.credits.length,
     title_companies: bundle.titleCompanies.length,
+    representations: bundle.representations.length,
   };
 }
 

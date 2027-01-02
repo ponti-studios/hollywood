@@ -54,4 +54,53 @@ describe("WgaAdapter", () => {
     // 9 series summaries, 12 table rows, 1 film.
     expect(bundle.credits).toHaveLength(22);
   });
+
+  it("records representation with the agency, address and phone", async () => {
+    const bundle = await adapter.normalizeRawRecords("run1", [
+      textRecord("aaron_matthew_lee.txt", "Aaron Matthew Lee"),
+      textRecord("ben_montanio.txt", "Ben Montanio"),
+      textRecord("benedict_fitzgerald_deceased.txt", "Benedict Fitzgerald (DECEASED)"),
+    ]);
+
+    expect(bundle.representations).toHaveLength(2);
+    const [agency, manager] = bundle.representations;
+    const byId = (id?: string) => bundle.entities.find((e) => e.entityId === id)!;
+    expect(byId(agency!.repEntityId).name).toBe("Blake Fronstin");
+    expect(byId(agency!.repCompanyEntityId)).toMatchObject({ name: "WME Entertainment" });
+    expect(JSON.parse(byId(agency!.repCompanyEntityId).metadataJson)).toEqual({
+      company_type: "agency",
+      address: "9601 Wilshire Blvd Fl 3, Beverly Hills, CA, 90210-5219",
+    });
+    expect(agency).toMatchObject({ repType: "agency", title: "Agency", phone: "(310)285-9000" });
+
+    expect(byId(manager!.repEntityId).name).toBe("Steve Simons");
+    expect(byId(manager!.repCompanyEntityId).name).toBe("Shuman Company, The");
+    expect(manager).toMatchObject({ repType: "manager", phone: "(310)841-4344" });
+  });
+
+  it("reads a company-only agency entry and a law firm", async () => {
+    const text = [
+      "Some Writer",
+      "Representation",
+      "Agency",
+      "\tCreative Artists Agency, LLC",
+      "\t2000 Avenue of the Stars",
+      "Los Angeles, CA, 90067-4700",
+      "\t",
+      "(424)288-2000",
+      "Law Firm",
+      "\tYorn Levine Barnes",
+      "Gregg Gellman",
+      "\t1999 Avenue of the Stars Fl 4",
+      "Los Angeles, CA, 90067-6022",
+      "\t",
+      "(310)319-3900",
+      "Feature Writing Credits",
+    ].join("\n");
+    const { parseWgaRepresentation } = await import("./wga-representation.js");
+    expect(parseWgaRepresentation(text)).toEqual([
+      { label: "Agency", company: "Creative Artists Agency, LLC", name: null, address: "2000 Avenue of the Stars, Los Angeles, CA, 90067-4700", phone: "(424)288-2000" },
+      { label: "Law Firm", company: "Yorn Levine Barnes", name: "Gregg Gellman", address: "1999 Avenue of the Stars Fl 4, Los Angeles, CA, 90067-6022", phone: "(310)319-3900" },
+    ]);
+  });
 });
